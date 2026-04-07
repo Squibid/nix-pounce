@@ -5,7 +5,7 @@
 { fetchzip, lib, libressl, pkg-config, sqlite, stdenv }:
 stdenv.mkDerivation rec {
   pname = "litterbox";
-  version = "1.8";
+  version = "1.9";
 
   src = fetchzip {
     url =

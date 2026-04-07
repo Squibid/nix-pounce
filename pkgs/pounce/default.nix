@@ -11,7 +11,7 @@ stdenv.mkDerivation {
   src = fetchgit {
     url = "https://git.causal.agency/pounce";
     hash = "sha256-DW+iXOVCIn+G4IZ5ULwU14WzaBw0V6qmoBidl+bEfpQ=";
-    rev = "81608f2dd47a5ea42ac4c5e849fd4fd136facc5b";
+    rev = "60cbef45a90054c408a6ccaf043c31670fc37911";
   };
 
   buildInputs = [ curl.dev libressl libxcrypt sqlite ];
