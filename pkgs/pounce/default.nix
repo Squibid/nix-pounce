@@ -10,7 +10,7 @@ stdenv.mkDerivation {
 
   src = fetchgit {
     url = "https://git.causal.agency/pounce";
-    hash = "sha256-DW+iXOVCIn+G4IZ5ULwU14WzaBw0V6qmoBidl+bEfpQ=";
+    hash = "sha256-7FAB5kNOg465x8MFTyndJD4pqxJ6Wu3av+CbXGZuxWA=";
     rev = "60cbef45a90054c408a6ccaf043c31670fc37911";
   };
 
