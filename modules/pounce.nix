@@ -6,7 +6,7 @@
 let
   inherit (lib)
     escapeShellArgs filterAttrs mapAttrs' mdDoc mkEnableOption mkIf mkMerge
-    mkOption optional;
+    mkOption optional mkPackageOption;
   inherit (lib.types) attrsOf int listOf nullOr oneOf path port str submodule;
   inherit (pkgs.formats) getopt;
 
@@ -50,7 +50,7 @@ let
           SupplementaryGroups = opts.extraGroups;
           ExecStartPre =
             "${pkgs.envsubst}/bin/envsubst -i ${unexpandedConfig} -o ${expandedConfig}";
-          ExecStart = "${pkgs.pounce}/bin/pounce ${expandedConfig}";
+          ExecStart = "${cfg.package}/bin/pounce ${expandedConfig}";
           StateDirectory = unit;
           Environment = [ "HOME=/var/lib/${StateDirectory}" ];
           EnvironmentFile = opts.environmentFiles;
@@ -96,7 +96,7 @@ let
       inherit name opts;
       meta = notify;
       ExecStart =
-        "${pkgs.pounce}/bin/pounce-notify -p ${toString opts.notify.port} ${
+        "${cfg.package}/bin/pounce-notify -p ${toString opts.notify.port} ${
           escapeShellArgs opts.notify.extraFlags
         } ${opts.notify.host} ${opts.notify.command}";
     };
@@ -106,7 +106,7 @@ let
       inherit name opts;
       meta = palaver;
       ExecStart =
-        "${pkgs.pounce}/bin/pounce-palaver -p ${toString opts.palaver.port} ${
+        "${cfg.package}/bin/pounce-palaver -p ${toString opts.palaver.port} ${
           escapeShellArgs opts.palaver.extraFlags
         } ${opts.palaver.host}";
     };
@@ -114,6 +114,8 @@ let
 in {
   options.services.pounce = {
     enable = mkEnableOption description;
+
+    package = mkPackageOption pkgs "pounce" {};
 
     user = mkOption {
       type = str;
@@ -317,7 +319,7 @@ in {
         serviceConfig = {
           User = cfg.user;
           PrivateTmp = true;
-          ExecStart = "${pkgs.pounce}/bin/calico -H ${cfg.calico.host} -P ${
+          ExecStart = "${cfg.package}/bin/calico -H ${cfg.calico.host} -P ${
               toString cfg.calico.port
             } -t ${
               toString cfg.calico.timeoutMilliseconds

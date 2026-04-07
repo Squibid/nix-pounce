@@ -4,7 +4,7 @@
 
 { config, pkgs, lib, ... }:
 let
-  inherit (lib) mapAttrs' mdDoc mkEnableOption mkIf mkOption;
+  inherit (lib) mapAttrs' mdDoc mkEnableOption mkIf mkOption mkPackageOption;
   inherit (lib.types) attrsOf listOf oneOf path str submodule;
   inherit (pkgs.formats) getopt;
 
@@ -30,7 +30,7 @@ let
           SupplementaryGroups = opts.extraGroups;
           ExecStartPre =
             "${pkgs.envsubst}/bin/envsubst -i ${unexpandedConfig} -o ${expandedConfig}";
-          ExecStart = "${pkgs.litterbox}/bin/litterbox ${expandedConfig}";
+          ExecStart = "${cfg.package}/bin/litterbox ${expandedConfig}";
           EnvironmentFile = opts.environmentFiles;
           Restart = "always";
           RestartSec = opts.reconnectDelay;
@@ -44,6 +44,8 @@ let
 in {
   options.services.litterbox = {
     enable = mkEnableOption description;
+
+    package = mkPackageOption pkgs "litterbox" {};
 
     user = mkOption {
       type = str;
@@ -132,7 +134,7 @@ in {
           set -eu
 
           if [ ! -f ${cfg.database} ]; then
-            ${pkgs.litterbox}/bin/litterbox -i -d ${cfg.database}
+            ${cfg.package}/bin/litterbox -i -d ${cfg.database}
 
             chmod g+w ${cfg.database}
             chmod o-rwx ${cfg.database}
