@@ -4,8 +4,8 @@
 
 { config, pkgs, lib, ... }:
 let
-  inherit (lib) mapAttrs' mdDoc mkEnableOption mkIf mkOption mkPackageOption;
-  inherit (lib.types) attrsOf listOf oneOf path str submodule;
+  inherit (lib) mapAttrs' mdDoc mkEnableOption mkIf mkOption optional mkPackageOption;
+  inherit (lib.types) attrsOf listOf path str submodule;
   inherit (pkgs.formats) getopt;
 
   settingsFormat = getopt { };
@@ -28,8 +28,19 @@ let
           User = cfg.user;
           PrivateTmp = true;
           SupplementaryGroups = opts.extraGroups;
-          ExecStartPre =
-            "${pkgs.envsubst}/bin/envsubst -i ${unexpandedConfig} -o ${expandedConfig}";
+          ExecStartPre = optional (opts.environmentFiles != [ ]) (
+            (pkgs.writeShellScript "pre-start" ''
+              set -eux
+              touch ${expandedConfig}
+              chmod 0600 ${expandedConfig}
+              ${pkgs.envsubst}/bin/envsubst -i ${unexpandedConfig} -o ${expandedConfig}
+              [ ! -f '${expandedConfig}' ] && {
+                echo "failed to create literbox config with environment expanded"
+                exit 1 # some random code
+              }
+              exit 0
+            '')
+          );
           ExecStart = "${cfg.package}/bin/litterbox ${expandedConfig}";
           EnvironmentFile = opts.environmentFiles;
           Restart = "always";
@@ -86,7 +97,7 @@ in {
               "Files to load systemd Unit environment variables from.";
           };
 
-          reconnectDelay = mkOption rec {
+          reconnectDelay = mkOption {
             type = str;
             default = "120 seconds";
             description = mdDoc ''

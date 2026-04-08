@@ -12,14 +12,9 @@
       supportedSystems = [ "aarch64-darwin" "aarch64-linux" "x86_64-linux" ];
       forAllSystems = nixpkgs.lib.genAttrs supportedSystems;
 
-      derivations = pkgs: {
-        litterbox = pkgs.callPackage ./pkgs/litterbox { };
-        pounce = pkgs.callPackage ./pkgs/pounce { };
-      };
-
     in {
       overlays.default = final: prev:
-        derivations final // {
+        {
           formats = prev.formats // {
             getopt = final.callPackage ./pkgs/formats-getopt.nix { };
           };
@@ -42,7 +37,7 @@
       };
 
       packages =
-        forAllSystems (system: derivations nixpkgs.legacyPackages.${system});
+        forAllSystems (system: nixpkgs.legacyPackages.${system});
 
       devShells = forAllSystems (system:
         let pkgs = nixpkgs.legacyPackages.${system};

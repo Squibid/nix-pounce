@@ -19,10 +19,6 @@ let
     description = "notifications for Pounce";
     suffix = "notify";
   };
-  palaver = {
-    description = "Palaver push notifications for Pounce";
-    suffix = "palaver";
-  };
 
   cfg = config.services.pounce;
 
@@ -41,15 +37,26 @@ let
       value = {
         description = "${description} for ${name}";
         after = [ "${calico.unitName}.service" "network.target" ];
-        requisite = [ "${calico.unitName}.service" ];
+        requires = [ "${calico.unitName}.service" ];
         wants = [ "network.target" ];
         wantedBy = [ "multi-user.target" ];
         serviceConfig = rec {
           User = cfg.user;
           PrivateTmp = true;
           SupplementaryGroups = opts.extraGroups;
-          ExecStartPre =
-            "${pkgs.envsubst}/bin/envsubst -i ${unexpandedConfig} -o ${expandedConfig}";
+          ExecStartPre = optional (opts.environmentFiles != [ ]) (
+            (pkgs.writeShellScript "pre-start" ''
+              set -eux
+              touch ${expandedConfig}
+              chmod 0600 ${expandedConfig}
+              ${pkgs.envsubst}/bin/envsubst -i ${unexpandedConfig} -o ${expandedConfig}
+              [ ! -f '${expandedConfig}' ] && {
+                echo "failed to create pounce config with environment expanded"
+                exit 1 # some random code
+              }
+              exit 0
+            '')
+          );
           ExecStart = "${cfg.package}/bin/pounce ${expandedConfig}";
           StateDirectory = unit;
           Environment = [ "HOME=/var/lib/${StateDirectory}" ];
@@ -73,7 +80,7 @@ let
         description = "${meta.description} for ${name}";
         wants = [ "network.target" ];
         after = [ "${pounce}.service" "network.target" ];
-        requisite = [ "${pounce}.service" ];
+        requires = [ "${pounce}.service" ];
         wantedBy = [ "multi-user.target" ];
         serviceConfig = rec {
           inherit ExecStart;
@@ -100,17 +107,6 @@ let
           escapeShellArgs opts.notify.extraFlags
         } ${opts.notify.host} ${opts.notify.command}";
     };
-
-  palaverService = name: opts:
-    botService {
-      inherit name opts;
-      meta = palaver;
-      ExecStart =
-        "${cfg.package}/bin/pounce-palaver -p ${toString opts.palaver.port} ${
-          escapeShellArgs opts.palaver.extraFlags
-        } ${opts.palaver.host}";
-    };
-
 in {
   options.services.pounce = {
     enable = mkEnableOption description;
@@ -258,29 +254,6 @@ in {
                 mdDoc "Additional flags as described in `pounce-notify(1)`.";
             };
           };
-
-          palaver = {
-            enable = mkEnableOption palaver.description;
-            host = mkOption {
-              type = str;
-              default = config.settings.local-host;
-              description = "Host of the Pounce instance.";
-              example = "irc.jimothy.horse";
-            };
-            port = mkOption {
-              type = port;
-              default = if cfg.calico.enable then
-                cfg.calico.port
-              else
-                config.settings.local-port;
-              description = "Port of the Pounce instance.";
-            };
-            extraFlags = mkOption {
-              type = listOf str;
-              default = [ ];
-              description = mdDoc "Flags as described in `pounce-palaver(1)`.";
-            };
-          };
         };
       }));
       default = { };
@@ -291,10 +264,6 @@ in {
   config = let
     networkServices = mapAttrs' networkService
       (filterAttrs (_name: opts: opts.enable) cfg.networks);
-
-    palaverServices = mapAttrs' palaverService
-      (filterAttrs (_name: opts: opts.enable && opts.palaver.enable)
-        cfg.networks);
 
     notifyServices = mapAttrs' notifyService
       (filterAttrs (_name: opts: opts.enable && opts.notify.enable)
@@ -308,7 +277,7 @@ in {
       };
       users.groups.${cfg.group} = { };
 
-      systemd.services = networkServices // notifyServices // palaverServices;
+      systemd.services = networkServices // notifyServices;
     })
     (mkIf (cfg.enable && cfg.calico.enable) {
       systemd.services.${calico.unitName} = {
