@@ -282,8 +282,8 @@ in {
     (mkIf (cfg.enable && cfg.calico.enable) {
       systemd.services.${calico.unitName} = {
         inherit (calico) description;
-        wants = [ "network.target" ];
-        after = [ "network.target" ];
+        wants = [ "network.target" "dhcpcd.service" ];
+        after = [ "network.target" "dhcpcd.service" ];
         wantedBy = [ "multi-user.target" ];
         serviceConfig = {
           User = cfg.user;
